@@ -55,10 +55,10 @@ tool, its state in `InspectState`):
 with sections of its own (`wce_weather::environment_file_sections`; `XmlFileDocument::is_component_format`). It shows only the settings
 the file holds: no dim row or add button, as what the game assumes for a missing one is not known. A colour is a child element and one
 row (`Kind::ColourElement`), which writes only the channels that changed. Every other attribute is under Other attributes with its
-component's name, but the `serialise_version`s and the material overrides. The renderer does not draw the format: such a file is not
-the scene's light (`WeatherTool::env_doc`), so the sun handle, Mix and compare leave it alone, and Warhammer III has no renderer at all
-(`GameFeatures::rendering`): the Viewport and Weather scene panels say so and the thumbnails are off. Plan and what is left:
-[plans/warhammer_3.md](../plans/warhammer_3.md).
+component's name, but the `serialise_version`s and the material overrides. Of an `<environment_file>` the viewport and the
+thumbnails draw the sky alone ([warhammer_3_sky.md](../re/warhammer_3_sky.md)), live while it is edited, with Warhammer III as the game
+(`GameFeatures::sky_only`, `tool::draws`). There is no scene for it to light: it is not `WeatherTool::env_doc`, so the sun handle, Mix
+and compare leave it alone, and the Weather scene panel says so. Plan and what is left: [plans/warhammer_3.md](../plans/warhammer_3.md).
 
 Structural edits are deferred to the end of the frame (they renumber the elements); `xml_op` makes any structural edit from a script,
 `weather_inspector_filter [text]` sets the filter.

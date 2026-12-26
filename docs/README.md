@@ -16,7 +16,7 @@ are in [formats/](formats/); work in progress and its status is in [plans/](plan
 | Rendering: a pass, a shader, a visual mismatch | [re/renderer.md](re/renderer.md) (grep `^## `), [re/terrain.md](re/terrain.md), [re/water.md](re/water.md), [re/vegetation.md](re/vegetation.md) | `wce_render` |
 | Rome 2 / Thrones differences | [plans/rome2.md](plans/rome2.md), [re/rome2_renderer.md](re/rome2_renderer.md), [re/thrones_renderer.md](re/thrones_renderer.md), [formats/rome2_tiles.md](formats/rome2_tiles.md) | `game.rs` / `rome2/` modules |
 | Three Kingdoms: what works, and what differs | [plans/three_kingdoms.md](plans/three_kingdoms.md) | `game.rs` |
-| Warhammer III: what works, and what differs | [plans/warhammer_3.md](plans/warhammer_3.md), [re/warhammer_3_shaders.md](re/warhammer_3_shaders.md) | `game.rs` |
+| Warhammer III: what works, and what differs | [plans/warhammer_3.md](plans/warhammer_3.md), [re/warhammer_3_shaders.md](re/warhammer_3_shaders.md), [re/warhammer_3_sky.md](re/warhammer_3_sky.md) | `game.rs`, `wce_render/src/warhammer_3.rs` |
 | Vegetation, grass, BOB ports | [re/vegetation.md](re/vegetation.md), [re/bob.md](re/bob.md), [tools/tile/vegetation.md](tools/tile/vegetation.md) | `wce_tile::vegetation` |
 | Rivers, shores, water | [tools/tile/rivers.md](tools/tile/rivers.md), [tools/tile/shores.md](tools/tile/shores.md), [re/water.md](re/water.md), [re/river_hints.md](re/river_hints.md) | `wce_tile`, `wce_tile_editor` |
 | Walls, siege AI, buildings | [plans/procedural_walls.md](plans/procedural_walls.md), [plans/kit_walls.md](plans/kit_walls.md), [re/siege_ai.md](re/siege_ai.md), [re/buildings.md](re/buildings.md), [re/platforms_and_bridges.md](re/platforms_and_bridges.md) | `wce_walls`, `wce_siege` |
@@ -192,6 +192,7 @@ One line per crate, by layer: what it owns, then its key files (relative to `cra
 - [variation_db.md](re/variation_db.md) (11 KB): Battle weather selection (warscape_asset_variation_db)
 - [vegetation.md](re/vegetation.md) (42 KB): Battle vegetation: how the game places and draws it
 - [warhammer_3_shaders.md](re/warhammer_3_shaders.md) (3 KB): Warhammer III's shaders: where they are and what they share with Attila's
+- [warhammer_3_sky.md](re/warhammer_3_sky.md) (4 KB): Warhammer III's sky and its way to the screen
 - [water.md](re/water.md) (37 KB): Battle water: rivers and sea
 
 ## File formats (`formats/`)
@@ -269,7 +270,7 @@ One line per crate, by layer: what it owns, then its key files (relative to `cra
 - [ux_todo.md](plans/ux_todo.md) (2 KB): UX pass: to do later
 - [vegetation_remaining.md](plans/vegetation_remaining.md) (1 KB): Vegetation: what's left
 - [vfx_tool.md](plans/vfx_tool.md) (4 KB): The VFX tool
-- [warhammer_3.md](plans/warhammer_3.md) (3 KB): Warhammer III support
+- [warhammer_3.md](plans/warhammer_3.md) (4 KB): Warhammer III support
 - [weather.md](plans/weather.md) (3 KB): Weather tool: plan
 - [weather_current_state.md](plans/weather_current_state.md) (2 KB): Weather and particle engine: what is still approximate
 - [weather_definitions_panel.md](plans/weather_definitions_panel.md) (4 KB): Weather definitions panel: plan

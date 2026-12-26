@@ -4,7 +4,9 @@
 use wce_formats::xml_doc::XmlDoc;
 use wce_foundation::math::{Float3, Float4x4, translation};
 use wce_scene::clouds::{CloudField, cloud_texture, generate_clouds};
-use wce_scene::environment::{blend_environments, build_scurve, colour_matrix, parse_graphics_options, read_environment};
+use wce_scene::environment::{
+    blend_environments, build_scurve, colour_matrix, is_environment_file, parse_graphics_options, read_environment,
+};
 use wce_scene::half::f32_to_f16;
 use wce_scene::render_scene::{
     Kind, LfMap, MeshInstance, Overlay, Payload, RenderScene, SkinnedInstance, SourceRef, StructureChange, Terrain, overlay_colour,
@@ -55,6 +57,31 @@ fn environment_reading_and_mapping() {
 
     let options = parse_graphics_options("gfx_gamma_setting 1.8;\r\ngfx_vignette false;\ngfx_shadow_quality 9;\nbroken\n");
     assert_eq!((options.gamma, options.vignette, options.shadow_quality, options.ssao), (1.8, false, 5, true));
+}
+
+/// Warhammer III's format, made for this test.
+#[test]
+fn an_environment_file_gives_its_sky_and_its_tone_mapping() {
+    let doc = XmlDoc::parse(
+        b"<environment_file environment_prefab=\"prefabs\\Sky.bmd\">\
+          <lighting sun_colour_scale=\"50000.000000\" sky_colour_scale=\"0.000000\" sun_direction_azimuth=\"90.000000\" \
+          sun_direction_elevation=\"30.000000\" skydome_texture_file=\"sky.dds\"/>\
+          <weather wind_dir_degrees=\"45.000000\"/>\
+          <post_processing lut_texture_file=\"warm\"><tone_mapping brightness=\"1.500000\" burn=\"0.050000\"/></post_processing>\
+          </environment_file>"
+            .to_vec(),
+    )
+    .unwrap();
+    assert!(is_environment_file(&doc));
+    let e = read_environment(&doc);
+    assert_eq!((e.sun_azimuth, e.sun_elevation), (90.0, 30.0));
+    let w = e.warhammer_3.clone().unwrap();
+    assert_eq!((w.prefab.as_str(), w.sky_texture.as_str(), w.lut.as_str()), ("prefabs\\Sky.bmd", "sky.dds", "warm"));
+    assert_eq!((w.sun_colour_scale, w.wind_dir_degrees, w.brightness, w.burn), (50000.0, 45.0, 1.5, 0.05));
+
+    // The other games' files have none of it, and a `.lighting` file of this format names no sky.
+    assert_eq!(read_environment(&XmlDoc::parse(ENVIRONMENT.as_bytes().to_vec()).unwrap()).warhammer_3, None);
+    assert!(!is_environment_file(&XmlDoc::parse(b"<lighting_file><lighting/></lighting_file>".to_vec()).unwrap()));
 }
 
 #[test]

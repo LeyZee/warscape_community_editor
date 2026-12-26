@@ -20,9 +20,9 @@ fn fail(m: impl Into<String>) -> CommandResult {
     CommandResult::fail(m)
 }
 
-/// `with_weather` for what works on the scene: fails when there is no renderer (a game the editor does not draw).
+/// `with_weather` for what works on the scene: fails when none is drawn (no renderer, or one that draws the sky alone).
 fn with_scene(e: &mut Editor, run: impl FnOnce(&mut WeatherTool, &mut Editor) -> CommandResult) -> CommandResult {
-    if !e.has_renderer() {
+    if !e.has_renderer() || !e.game().features.rendering {
         return fail(wce_editor::viewport::no_renderer(e));
     }
 

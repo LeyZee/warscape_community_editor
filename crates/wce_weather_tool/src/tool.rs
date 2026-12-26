@@ -10,10 +10,11 @@ use wce_editor_core::command_registry::{CommandRegistry, CommandResult};
 use wce_editor_core::document::Document;
 use wce_formats::c_num::printf_g_prec;
 use wce_formats::xml_doc::XmlDoc;
+use wce_foundation::game::GameProfile;
 use wce_foundation::log;
 use wce_foundation::math::Float3;
 use wce_render::renderer::View;
-use wce_scene::environment::{EnvironmentParams, read_environment};
+use wce_scene::environment::{EnvironmentParams, is_component_format, is_environment_file, read_environment};
 use wce_scene::render_scene::DocumentId;
 use wce_vfs::normalize;
 use wce_weather::sample_map_document::SampleMapDocument;
@@ -70,9 +71,12 @@ pub struct WeatherTool {
     default_env: EnvironmentParams,
     default_env_loaded: bool,
     /// The tool's document when it is an .environment / .lighting file the renderer draws (it lights the scene, live while it is edited): 0
-    /// for a format it does not draw (`is_component_format`), so what works on the scene's light (the sun handle, Mix, compare) leaves it
-    /// alone.
+    /// for a format whose light it does not draw (`is_component_format`), so what works on the scene's light (the sun handle, Mix, compare)
+    /// leaves it alone.
     pub(crate) env_doc: DocumentId,
+
+    /// The tool's document when the viewport draws it: `env_doc`, or an environment whose sky is drawn alone ([`draws`]).
+    drawn_doc: DocumentId,
 
     /// The environment that lit the scene last (its path, its parameters as the packs or the project have it): it goes on lighting the scene
     /// while the tool's document is not an environment.
@@ -134,6 +138,7 @@ impl Default for WeatherTool {
             default_env: EnvironmentParams::default(),
             default_env_loaded: false,
             env_doc: 0,
+            drawn_doc: 0,
             last_env: None,
             output_gamma: 2.2,
             output_brightness: 1.0,
@@ -174,9 +179,14 @@ pub(crate) fn active_xml(e: &mut Editor) -> Option<&mut XmlFileDocument> {
 /// The Weather tool's id: the owner of its documents.
 pub const WEATHER_TOOL_ID: &str = "weather";
 
-/// True for a document that lights the scene: an environment file of the format the renderer draws.
+/// True for an environment file the game's renderer draws: Warhammer III's is of its own format, and the other games' is not.
+pub(crate) fn draws(game: &GameProfile, doc: &XmlDoc) -> bool {
+    if is_component_format(doc) { game.features.sky_only && is_environment_file(doc) } else { game.features.rendering }
+}
+
+/// True for a document that lights a scene: an environment file of the format the scenes are drawn with.
 fn lights(e: &Editor, id: DocumentId) -> bool {
-    e.docs.find_as::<XmlFileDocument>(id).is_some_and(|x| x.is_environment() && !x.is_component_format())
+    e.game().features.rendering && e.docs.find_as::<XmlFileDocument>(id).is_some_and(|x| x.is_environment() && !x.is_component_format())
 }
 
 impl WeatherTool {
@@ -202,7 +212,7 @@ impl WeatherTool {
     /// The sample map is the stand-in scene of this tool: made when nothing else brings a ground (an open tile does), hidden and shown again
     /// by the document manager.
     fn ensure_sample_map(&mut self, e: &mut Editor) {
-        if !e.has_renderer() || e.docs.shows_scene() {
+        if !e.has_renderer() || !e.game().features.rendering || e.docs.shows_scene() {
             return;
         }
 
@@ -573,7 +583,8 @@ impl WeatherTool {
             return;
         }
 
-        let Some(r) = e.renderer() else {
+        let scenes = e.game().features.rendering;
+        let Some(r) = e.renderer().filter(|_| scenes) else {
             gui::push_text_wrap_pos(0.0);
             gui::text_disabled(&wce_editor::viewport::no_renderer(e));
             gui::pop_text_wrap_pos();
@@ -617,7 +628,7 @@ impl WeatherTool {
             self.reroll(e);
         }
 
-        let env_title = find_xml(e, self.env_doc).map(|x| x.title());
+        let env_title = find_xml(e, self.drawn_doc).map(|x| x.title());
         let lit_by = match (env_title, &self.last_env) {
             (Some(t), _) => t,
             (None, Some((path, _))) if e.docs.of_tool(WEATHER_TOOL_ID).is_some() => format!("{path} (the last one open, as saved)"),
@@ -826,8 +837,10 @@ impl Tool for WeatherTool {
         self.tile_was_open = e.docs.shows_scene();
         let doc = e.docs.of_tool(WEATHER_TOOL_ID).unwrap_or(0);
         self.env_doc = if lights(e, doc) { doc } else { 0 };
-        let env = find_xml(e, self.env_doc).map(|x| (x.source().vfs_path.clone(), read_environment(x.xml())));
-        let lit = env.is_some();
+        // A sky drawn alone has no scene to light: the document shows it, and is not `env_doc`.
+        let drawn = e.docs.find_as::<XmlFileDocument>(doc).is_some_and(|x| x.is_environment() && draws(e.game(), x.xml()));
+        self.drawn_doc = if drawn { doc } else { 0 };
+        let env = find_xml(e, self.drawn_doc).map(|x| (x.source().vfs_path.clone(), read_environment(x.xml())));
         let params = match env {
             Some((path, params)) => {
                 // Remembered as the packs (or the project) have it: unsaved edits are not what lights another file opened after it.
@@ -861,7 +874,7 @@ impl Tool for WeatherTool {
         slot.active = Some(params);
         slot.blend = None;
         slot.blend_t = 0.0;
-        slot.owner = if lit { self.env_doc } else { 0 };
+        slot.owner = self.drawn_doc;
 
         // The Mix section open: the viewport cross-fades to the other file (not while comparing with the saved file).
         let preview = if self.visual.comparing() { None } else { self.mix.preview(e, self.env_doc) };

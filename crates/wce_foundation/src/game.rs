@@ -94,9 +94,12 @@ pub struct GameFeatures {
     /// engine has none (no such name in its dll): its battles take the environment from the weather folders (`weather/<climate>/...`).
     pub variation_db: bool,
 
-    /// A renderer is made for this game. Off for one whose shaders it can't load yet: the viewport says so, and only tools that edit
-    /// without a scene are of use.
+    /// The renderer draws this game's scenes. Off for one whose passes it doesn't have yet: the viewport says so, and only tools that
+    /// edit without a scene are of use.
     pub rendering: bool,
+
+    /// Of a game without [`Self::rendering`], a renderer is made that draws the sky of its environment files, and nothing else yet.
+    pub sky_only: bool,
 }
 
 /// What Launch in game needs to know of a game (docs/re/game_command_line.md): the vanilla keys of its test battle's armies, and the
@@ -232,6 +235,7 @@ impl GameProfile {
             lite_buildings: true,
             variation_db: true,
             rendering: true,
+            sky_only: false,
         },
         unsupported_tools: &[],
         launch: LaunchFacts {
@@ -335,6 +339,7 @@ impl GameProfile {
             lite_buildings: false,
             variation_db: false,
             rendering: true,
+            sky_only: false,
         },
         unsupported_tools: &[],
         // Rome against the Suebi (keys of the release's factions and main_units tables).
@@ -390,6 +395,7 @@ impl GameProfile {
             lite_buildings: true,
             variation_db: true,
             rendering: true,
+            sky_only: false,
         },
         unsupported_tools: &[],
         // Wessex against East Engle (keys of the release's factions and main_units tables).
@@ -448,6 +454,7 @@ impl GameProfile {
             lite_buildings: false,
             variation_db: false,
             rendering: true,
+            sky_only: false,
         },
         // The tools that don't read this game's files yet; the change that brings a tool takes it out of the list.
         unsupported_tools: &["unit", "weather", "terrain", "audio", "tile", "prefab", "cinematic"],
@@ -488,7 +495,7 @@ impl GameProfile {
     };
 
     /// Total War: WARHAMMER III: a later engine (PFH5 packs, 64-bit, other shaders). The Weather tool edits its environment files
-    /// (`<environment_file>`, docs/plans/warhammer_3.md) without drawing them; the others don't read its files yet.
+    /// (`<environment_file>`, docs/plans/warhammer_3.md) and draws their sky; the others don't read its files yet.
     pub const WARHAMMER_3: GameProfile = GameProfile {
         key: "warhammer_3",
         display_name: "Total War: WARHAMMER III",
@@ -512,6 +519,7 @@ impl GameProfile {
             lite_buildings: false,
             variation_db: false,
             rendering: false,
+            sky_only: true,
         },
         // The tools that don't read this game's files yet; the change that brings a tool takes it out of the list.
         unsupported_tools: &["unit", "vfx", "terrain", "audio", "tile", "prefab", "cinematic", "ui"],

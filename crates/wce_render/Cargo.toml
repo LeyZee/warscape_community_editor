@@ -10,7 +10,7 @@ bytemuck = { version = "1", features = ["derive"] }
 # The ship flags' pictures (PNG); the same crate as wce_ui_model's.
 image = { version = "0.25", default-features = false, features = ["png"] }
 rayon = "1"
-rpfm_lib.workspace = true
+rpfm_lib = { workspace = true, features = ["format_hlsl_compiled"] }
 wce_assets = { path = "../wce_assets" }
 wce_d3d11 = { path = "../wce_d3d11" }
 wce_formats = { path = "../wce_formats" }

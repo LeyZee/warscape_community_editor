@@ -669,7 +669,7 @@ fn an_environment_file_shows_what_it_holds() {
 
     // No row for what the file lacks: neither a dim default (the game's are not known) nor a missing element.
     assert!(s.dims.is_empty() && !s.rows.iter().any(|r| r == "missing"), "{:?}", s.rows);
-    assert!(s.notes.iter().any(|n| n.contains("viewport does not draw this format")));
+    assert!(s.notes.iter().any(|n| n.contains("viewport draws the sky alone")));
 
     // Every row has a tooltip, and no two share an id.
     assert!(s.hints.iter().all(|h| !h.is_empty()));

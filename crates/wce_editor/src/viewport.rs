@@ -923,10 +923,13 @@ fn draw_compass(origin: gui::Vec2, size: gui::Vec2, cam: &Camera, north: [f32; 2
     dl.pop_clip_rect();
 }
 
-/// Why there is no renderer, for the viewport and the panels that work on the scene.
+/// Why no scene is drawn, for the viewport and the panels that work on the scene.
 pub fn no_renderer(e: &Editor) -> String {
-    if e.game().features.rendering {
+    let features = e.game().features;
+    if features.rendering || (features.sky_only && !e.has_renderer()) {
         "The renderer is not available (the game packs are not mounted).".to_owned()
+    } else if features.sky_only {
+        format!("The viewport draws only the sky of {}'s environments yet: no map, light or weather.", e.game().display_name)
     } else {
         format!("The viewport does not draw {} yet: files are edited in the Inspector.", e.game().display_name)
     }

@@ -11,6 +11,9 @@ pub enum RenderGame {
 
     /// Rome 2's: the luminance statistics in log Y (CIE log Y xy), the single tones biases, its own terrain and ocean shaders.
     Rome2,
+
+    /// Warhammer III's: its own passes and materials ([`crate::warhammer_3`]), none of Attila's.
+    Warhammer3,
 }
 
 impl RenderGame {
@@ -18,6 +21,7 @@ impl RenderGame {
     pub fn of(files: &dyn Files) -> Self {
         match files.game().map(|g| g.key) {
             Some("rome_2") => Self::Rome2,
+            Some("warhammer_3") => Self::Warhammer3,
             _ => Self::Attila,
         }
     }

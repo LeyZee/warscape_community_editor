@@ -27,6 +27,7 @@ pub mod unit_assembly;
 pub mod unit_catalog;
 pub mod unit_gore;
 pub mod vfx_rome2;
+pub mod warhammer_3;
 pub mod wind;
 
 /// An error of the renderer: what failed, in words.

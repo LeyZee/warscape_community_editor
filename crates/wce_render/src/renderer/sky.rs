@@ -446,7 +446,7 @@ impl Renderer {
         // matches neither (the 27 old files' `sundisk1`) gives the sun no texture. ASSUMPTION: then no disc is drawn (what the game draws is
         // not traced). Rome 2's lookup is not traced: the file the name gives is read.
         let tex = match self.game {
-            game::RenderGame::Attila => attila_sun_texture(&env.sun_texture).map(str::to_owned),
+            game::RenderGame::Attila | game::RenderGame::Warhammer3 => attila_sun_texture(&env.sun_texture).map(str::to_owned),
             game::RenderGame::Rome2 => Some(format!("rigidmodels/skybox/{}", env.sun_texture)),
         };
         let key = tex.clone().unwrap_or_else(|| format!("(none) {}", env.sun_texture));

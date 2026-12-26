@@ -1148,8 +1148,8 @@ impl Editor {
         match mounted.and_then(|vfs| {
             let vfs = Arc::new(vfs);
             let live = Arc::new(LiveFiles::new(vfs.clone()));
-            let renderer =
-                if game.features.rendering { Some(Renderer::new(&self.dev, &self.ctx, live.clone()).map_err(|e| e.0)?) } else { None };
+            let draws = game.features.rendering || game.features.sky_only;
+            let renderer = if draws { Some(Renderer::new(&self.dev, &self.ctx, live.clone()).map_err(|e| e.0)?) } else { None };
             Ok((vfs, live, renderer))
         }) {
             Ok((vfs, live, renderer)) => {

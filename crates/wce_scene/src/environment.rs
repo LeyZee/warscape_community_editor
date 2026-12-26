@@ -17,6 +17,25 @@ use crate::half::f32_to_f16;
 
 const DEG: f32 = PI / 180.0;
 
+/// What the renderer takes of an `<environment_file>`, Warhammer III's environments: its own settings, in its own units.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Warhammer3Environment {
+    /// The prefab whose props are the sky (`environment_prefab`).
+    pub prefab: String,
+
+    /// The sky's texture, over the one of its material (`skydome_texture_file`); empty: the material's.
+    pub sky_texture: String,
+    pub sun_colour_scale: f32,
+    pub wind_dir_degrees: f32,
+
+    /// The tone mapping's `brightness` and `burn`.
+    pub brightness: f32,
+    pub burn: f32,
+
+    /// The colour lookup table's name (`lut_texture_file`): `lut/<name>.dds`.
+    pub lut: String,
+}
+
 /// Engine HDR factor, verified against a memory dump of the game: `lighting_VS_PS.sun_colour = linear * sun_colour_scale * 5000`.
 pub const SUN_HDR_SCALE: f32 = 5000.0;
 
@@ -121,6 +140,9 @@ pub struct EnvironmentParams {
     /// Output settings (graphics options, not part of the file): preferences.script.txt.
     pub output_gamma: f32,
     pub output_brightness: f32,
+
+    /// Warhammer III's, for its renderer; the settings above are the other games'.
+    pub warhammer_3: Option<Warhammer3Environment>,
 }
 
 impl Default for EnvironmentParams {
@@ -196,6 +218,7 @@ impl Default for EnvironmentParams {
             weather_definition: String::new(),
             output_gamma: 2.2,
             output_brightness: 1.0,
+            warhammer_3: None,
         }
     }
 }
@@ -278,10 +301,32 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// True for an `<environment_file>` or a `<lighting_file>`: Warhammer III's .environment and .lighting files. [`read_environment`] does not
-/// read them: their elements are others, and their values are in other units.
+/// True for an `<environment_file>` or a `<lighting_file>`: Warhammer III's .environment and .lighting files. Of these [`read_environment`]
+/// reads what its renderer draws ([`Warhammer3Environment`]): their elements are others, and their values are in other units.
 pub fn is_component_format(doc: &XmlDoc) -> bool {
     doc.roots().first().is_some_and(|&root| matches!(doc.elements()[root].name.as_str(), "environment_file" | "lighting_file"))
+}
+
+/// True for an `<environment_file>`: the environments of the component format, which name a sky.
+pub fn is_environment_file(doc: &XmlDoc) -> bool {
+    doc.roots().first().is_some_and(|&root| doc.elements()[root].name == "environment_file")
+}
+
+/// The parts of an `<environment_file>` its renderer draws.
+fn read_environment_file(doc: &XmlDoc, e: &mut EnvironmentParams) {
+    let mut w = Warhammer3Environment { brightness: 1.0, ..Default::default() };
+    Reader::new(doc, "environment_file").s("environment_prefab", &mut w.prefab);
+    let lighting = Reader::new(doc, "lighting");
+    lighting.f("sun_direction_azimuth", &mut e.sun_azimuth);
+    lighting.f("sun_direction_elevation", &mut e.sun_elevation);
+    lighting.f("sun_colour_scale", &mut w.sun_colour_scale);
+    lighting.s("skydome_texture_file", &mut w.sky_texture);
+    Reader::new(doc, "weather").f("wind_dir_degrees", &mut w.wind_dir_degrees);
+    let tone = Reader::new(doc, "tone_mapping");
+    tone.f("brightness", &mut w.brightness);
+    tone.f("burn", &mut w.burn);
+    Reader::new(doc, "post_processing").s("lut_texture_file", &mut w.lut);
+    e.warhammer_3 = Some(w);
 }
 
 /// Reads the environment parameters of a .environment / .lighting document.
@@ -299,6 +344,11 @@ pub fn attila_sun_texture(sun_texture: &str) -> Option<&'static str> {
 
 pub fn read_environment(doc: &XmlDoc) -> EnvironmentParams {
     let mut e = EnvironmentParams::default();
+    if is_component_format(doc) {
+        read_environment_file(doc, &mut e);
+        return e;
+    }
+
     let lighting = Reader::new(doc, "LIGHTING");
     lighting.f("sun_direction_azimuth", &mut e.sun_azimuth);
     lighting.f("sun_direction_elevation", &mut e.sun_elevation);

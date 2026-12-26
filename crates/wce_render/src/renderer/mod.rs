@@ -1009,6 +1009,9 @@ pub struct Renderer {
     /// The game whose renderer this is.
     pub(crate) game: game::RenderGame,
 
+    /// Warhammer III's own passes, which draw its frames in place of all the others.
+    warhammer_3: Option<Box<crate::warhammer_3::Warhammer3>>,
+
     /// The entities of the kinds a pass looks for every frame.
     pub(crate) kinds: KindIndex,
     pub(crate) dev: ID3D11Device,
@@ -1236,11 +1239,17 @@ impl Renderer {
         let textures = Arc::new(TextureCache::new(dev, reader.clone()));
         let models = ModelCache::new(dev, reader, textures.clone());
         let particle_files = files.clone();
-        let supported = game::RenderGame::of(files.as_ref()) != game::RenderGame::Rome2 && files.game().is_none_or(|g| g.draws_particles());
+        let supported =
+            game::RenderGame::of(files.as_ref()) == game::RenderGame::Attila && files.game().is_none_or(|g| g.draws_particles());
         let particles = ParticleSystem::new_for(dev, ctx, Box::new(move |path: &str| particle_files.read(path)), supported);
         let vfx_files = files.clone();
         let vfx_rome2 = crate::vfx_rome2::Rome2Vfx::new(dev, ctx, Box::new(move |path: &str| vfx_files.read(path)));
 
+        let game = game::RenderGame::of(files.as_ref());
+        let warhammer_3 = match game {
+            game::RenderGame::Warhammer3 => Some(Box::new(crate::warhammer_3::Warhammer3::new(dev, ctx, files.clone())?)),
+            _ => None,
+        };
         let mut cbs = ConstantBuffers::default();
 
         // Faction colours: white = no tint on the test map.
@@ -1248,7 +1257,8 @@ impl Renderer {
         cbs.declare("rigid_faction_colours", 64, &BTreeMap::from([("faction_colours".to_owned(), Var { offset: 0, size: 60 })]));
         cbs.set_f("rigid_faction_colours", "faction_colours", &[1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0]);
         Ok(Self {
-            game: game::RenderGame::of(files.as_ref()),
+            game,
+            warhammer_3,
             dev: dev.clone(),
             ctx: ctx.clone(),
             files,
@@ -1367,7 +1377,7 @@ impl Renderer {
     }
 
     pub fn shader_failures(&self) -> &[String] {
-        &self.shader_failures
+        self.warhammer_3.as_ref().map_or(&self.shader_failures, |w| w.failures())
     }
 
     pub fn sun_visibility(&self) -> f32 {
@@ -1875,6 +1885,11 @@ impl Renderer {
             self.error(format!("d3d11: refused {r}"));
         }
 
+        if let Some(warhammer_3) = &mut self.warhammer_3 {
+            warhammer_3.render(&scene.environment.resolved(), &view_params.camera, view_params.time_s, target);
+            return;
+        }
+
         self.release_unused();
         if self.cut {
             // The last frame's depth range belongs to the other view; the cascades take the quality row's until this frame's is read.
@@ -1975,7 +1990,7 @@ impl Renderer {
 
         // Every cbuffer this frame needs is declared before values are written.
         let luma_stats = match self.game {
-            game::RenderGame::Attila => [TM_DOWN_LUMA, TM_LUMA_STATS, TM_STATS_DOWN, TM_POINTS],
+            game::RenderGame::Attila | game::RenderGame::Warhammer3 => [TM_DOWN_LUMA, TM_LUMA_STATS, TM_STATS_DOWN, TM_POINTS],
             game::RenderGame::Rome2 => [TM_R2_DOWN, TM_R2_LOG_Y, TM_R2_STATS, TM_R2_STATS_DOWN],
         };
         for s in [
