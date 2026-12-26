@@ -5,12 +5,15 @@
 //!
 //! `$WCE_GAME_KEY` chooses the game (`rome_2`; Attila by default). Every `fxc/*.fxc` whose name contains all the parts is shown; a part
 //! `@<file>` instead shows the shaders named in the file (one name a line, without folder and extension; a missing one is said so).
+//!
+//! Warhammer III's are `fxc/*.hlsl_compiled`, named by their source and a hash: the first part is looked for in the name (`skydome`), the
+//! others in the name, the entry point, the stage and the defines they were compiled with (`ps40_skygen`, `ENABLE_SHADOWS`).
 
 use std::ffi::{CStr, c_void};
 use std::io::Cursor;
 use std::path::PathBuf;
 
-use rpfm_lib::files::{Decodeable, fxc::Fxc};
+use rpfm_lib::files::{Decodeable, fxc::Fxc, hlsl_compiled::HlslCompiled};
 use wce_d3d11::*;
 use wce_vfs::{Config, GameProfile, Vfs};
 use windows_core::Interface;
@@ -18,6 +21,23 @@ use windows_core::Interface;
 fn name(p: windows_core::PCSTR) -> String {
     // SAFETY: the reflection's names are NUL-terminated strings alive with it.
     unsafe { CStr::from_ptr(p.0 as *const _).to_string_lossy().into_owned() }
+}
+
+const HLSL_COMPILED: &str = ".hlsl_compiled";
+
+/// A shader's bytecode, and what its file says of it besides its name: nothing, or its source, entry point, stage and defines.
+fn decode(path: &str, bytes: &[u8]) -> Option<(Vec<u8>, String)> {
+    let mut data = Cursor::new(bytes);
+    if !path.ends_with(HLSL_COMPILED) {
+        return Fxc::decode(&mut data, &None).ok().map(|f| (f.shader().clone(), String::new()));
+    }
+
+    let file = HlslCompiled::decode(&mut data, &None).ok()?;
+    let defines =
+        file.defines().iter().map(|d| if d.value().is_empty() { d.name().clone() } else { format!("{}={}", d.name(), d.value()) });
+    let label = [vec![file.source().clone(), file.shader_name().clone(), file.shader_type().clone()], defines.collect()].concat().join(" ");
+    // A vertex shader's second one has no outputs.
+    Some((file.shaders().first()?.clone(), label))
 }
 
 fn main() {
@@ -39,7 +59,11 @@ fn main() {
             .map(|n| format!("fxc/{n}.fxc"))
             .collect::<Vec<_>>(),
         None => {
-            vfs.list("fxc/", ".fxc").into_iter().filter(|p| parts.iter().all(|part| p.contains(part.as_str()))).map(str::to_owned).collect()
+            let mut paths = vfs.list("fxc/", ".fxc");
+            paths.retain(|p| parts.iter().all(|part| p.contains(part.as_str())));
+            let compiled = vfs.list("fxc/", HLSL_COMPILED).into_iter();
+            paths.extend(compiled.filter(|p| parts.first().is_none_or(|part| p.contains(part.as_str()))));
+            paths.into_iter().map(str::to_owned).collect()
         }
     };
     for path in &paths {
@@ -50,15 +74,18 @@ fn main() {
         }
 
         let Ok(bytes) = vfs.read(path) else { continue };
-        let Ok(fxc) = Fxc::decode(&mut Cursor::new(&bytes), &None) else {
+        let Some((dxbc, label)) = decode(path, &bytes) else {
             println!("== {path}: does not decode");
             continue;
         };
 
-        println!("== {path}");
+        if path.ends_with(HLSL_COMPILED) && !parts.iter().all(|part| path.contains(part.as_str()) || label.contains(part.as_str())) {
+            continue;
+        }
+
+        println!("{}", format!("== {path} {label}").trim_end());
         // SAFETY: the reflection reads the bytecode, alive during the block; descriptions are locals.
         unsafe {
-            let dxbc = fxc.shader();
             let mut raw: *mut c_void = std::ptr::null_mut();
             if D3DReflect(dxbc.as_ptr() as *const c_void, dxbc.len(), &ID3D11ShaderReflection::IID, &mut raw).is_err() {
                 println!("  reflection failed");

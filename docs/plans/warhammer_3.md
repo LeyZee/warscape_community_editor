@@ -1,6 +1,6 @@
 # Warhammer III support
 
-**Status** (2026-12-26, branch `feature/wh3-campaign-lighting`): step 1 done: the Weather tool opens, edits and saves Warhammer III's
+**Status** (2026-12-26, branch `feature/wh3-shaders`): step 1 done: the Weather tool opens, edits and saves Warhammer III's
 `.environment` and `.lighting` files, without drawing them. Next: step 2 or 3. Harness: `cargo test -p wce_weather --test
 environment_sections` (made-up files; no file of the game is in the repository).
 
@@ -36,5 +36,7 @@ Several environments by time of day in one file: the Inspector on one of them at
 
 ## Step 4: the viewport: todo, the large part
 
-The renderer reads Attila's shaders by name; most of those names are not in Warhammer III's `shaders.pack`, and its lighting is in
-other units (sun scales of tens of thousands against 1 to 5). To be planned from captures, as docs/plans/campaign_tilemap_rome2.md.
+The renderer reads Attila's shaders by name. Warhammer III has other files and names, but its shaders are read, and over half of those
+the editor uses are there under their source and entry point ([warhammer_3_shaders.md](../re/warhammer_3_shaders.md)); its lighting is in
+other units (sun scales of tens of thousands against 1 to 5). The views are to be the other games', drawn with this game's own shaders.
+To be planned from captures, as docs/plans/campaign_tilemap_rome2.md.

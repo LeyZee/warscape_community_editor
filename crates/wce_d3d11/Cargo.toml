@@ -12,7 +12,7 @@ windows-core.workspace = true
 windows-link.workspace = true
 
 [dev-dependencies]
-rpfm_lib.workspace = true
+rpfm_lib = { workspace = true, features = ["format_hlsl_compiled"] }
 wce_vfs = { path = "../wce_vfs" }
 
 [lints]
