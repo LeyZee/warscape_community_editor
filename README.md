@@ -1,3 +1,22 @@
+> ## Work in progress: Warhammer III's sky, with the game's own shaders
+>
+> With Warhammer III as the game, the Weather tool's viewport and thumbnails draw the sky of its `.environment` files, live while they
+> are edited. The shaders, the sky's model and its textures are read from the installed game; nothing of it is in this repository.
+>
+> ![The Weather tool with Warhammer III's Bretonnian campaign sky](wip/sky.jpg)
+>
+> **Its limits**
+>
+> - **It was not compared with the game yet.** The light's scale, the gamma and a few more are inferred: they are marked ASSUMPTION in
+>   [docs/re/warhammer_3_sky.md](docs/re/warhammer_3_sky.md), which also says which 63 of the 87 environments show their sky.
+> - **The sky alone**: no map, no light on anything, no weather.
+> - Attila's and Rome II's frames are the same bytes before and after (16 views each). Thrones was only run through the repository's
+>   tests.
+> - `Cargo.toml` takes rpfm_lib from a branch of a fork, until [rpfm's pull request 391](https://github.com/Frodo45127/rpfm/pull/391) is
+>   merged.
+>
+> **To try it**, build as below, choose Total War: WARHAMMER III at the top right and open an environment in the Weather tool.
+
 # Warscape Community Editor
 
 **An all-in-one modding editor for Total War games on the Warscape engine.**
