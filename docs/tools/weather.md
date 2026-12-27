@@ -60,6 +60,13 @@ the scene's light (`WeatherTool::env_doc`), so the sun handle, Mix and compare l
 (`GameFeatures::rendering`): the Viewport and Weather scene panels say so and the thumbnails are off. Plan and what is left:
 [plans/warhammer_3.md](../plans/warhammer_3.md).
 
+The **Light preview** window (`relief_preview.rs`), beside the Viewport for that game, shows the open file on the relief of a campaign
+map of the packs, with its placed models: the sun and the shadows it casts, the ambient light, the fog, the exposure and the colour
+settings, by a model of the game's light (`relief_light.rs`, which says which of its numbers are guesses), not by its shaders. It is
+made on a worker, on the CPU; while only the light changes, the points the camera sees are kept. The window says what it does not show.
+`weather_relief <map>` reads a map, `weather_relief <map> <x> <z> <distance> <heading> <pitch>` looks at a point, `weather_relief_wait`
+waits for the picture.
+
 Structural edits are deferred to the end of the frame (they renumber the elements); `xml_op` makes any structural edit from a script,
 `weather_inspector_filter [text]` sets the filter.
 

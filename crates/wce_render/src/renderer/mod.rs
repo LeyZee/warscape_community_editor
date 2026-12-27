@@ -2441,7 +2441,7 @@ impl Renderer {
 /// the 8-bit channels over 255.
 fn texel_text(which: &str, texel: &[u8]) -> String {
     let values: Vec<String> = match which {
-        "hdr" => texel.as_chunks::<2>().0.iter().map(|b| crate::model_cache::half_to_float(u16::from_le_bytes(*b)).to_string()).collect(),
+        "hdr" => texel.as_chunks::<2>().0.iter().map(|b| wce_formats::bc6h::half_to_float(u16::from_le_bytes(*b)).to_string()).collect(),
         "zw" => texel.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b).to_string()).collect(),
         _ => texel.iter().map(|b| format!("{:.4}", f32::from(*b) / 255.0)).collect(),
     };

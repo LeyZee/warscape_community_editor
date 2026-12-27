@@ -19,7 +19,7 @@ are in [formats/](formats/); work in progress and its status is in [plans/](plan
 | Vegetation, grass, BOB ports | [re/vegetation.md](re/vegetation.md), [re/bob.md](re/bob.md), [tools/tile/vegetation.md](tools/tile/vegetation.md) | `wce_tile::vegetation` |
 | Rivers, shores, water | [tools/tile/rivers.md](tools/tile/rivers.md), [tools/tile/shores.md](tools/tile/shores.md), [re/water.md](re/water.md), [re/river_hints.md](re/river_hints.md) | `wce_tile`, `wce_tile_editor` |
 | Walls, siege AI, buildings | [plans/procedural_walls.md](plans/procedural_walls.md), [plans/kit_walls.md](plans/kit_walls.md), [re/siege_ai.md](re/siege_ai.md), [re/buildings.md](re/buildings.md), [re/platforms_and_bridges.md](re/platforms_and_bridges.md) | `wce_walls`, `wce_siege` |
-| Battle maps, Terrain tool, Terry | [tools/terrain.md](tools/terrain.md), [re/battle_maps.md](re/battle_maps.md), [re/terry.md](re/terry.md), [formats/map_files.md](formats/map_files.md), [plans/terrain_editor.md](plans/terrain_editor.md) | `wce_terrain*`, `wce_map_view` |
+| Battle maps, Terrain tool, Terry | [tools/terrain.md](tools/terrain.md), [re/battle_maps.md](re/battle_maps.md), [re/terry.md](re/terry.md), [formats/map_files.md](formats/map_files.md), [formats/warhammer_3_campaign_map.md](formats/warhammer_3_campaign_map.md), [plans/terrain_editor.md](plans/terrain_editor.md) | `wce_terrain*`, `wce_map_view` |
 | Launch in game | [tools/tile/saving_and_launch.md](tools/tile/saving_and_launch.md), [re/game_command_line.md](re/game_command_line.md), [re/battle_xml.md](re/battle_xml.md), [plans/launch_in_game.md](plans/launch_in_game.md), [plans/launch_in_game_rework.md](plans/launch_in_game_rework.md) | `wce_launch`, `wce_game_lists` |
 | Weather, lighting, VFX | [tools/weather.md](tools/weather.md), [tools/vfx.md](tools/vfx.md), [formats/weather_files.md](formats/weather_files.md), [re/environment_to_shader.md](re/environment_to_shader.md), [re/particles.md](re/particles.md), [re/variation_db.md](re/variation_db.md) | `wce_weather*`, `wce_vfx_tool`, `wce_assets` |
 | Importing assets (textures, CS2) | [importing.md](importing.md), [plans/asset_import.md](plans/asset_import.md), [re/bob_assets.md](re/bob_assets.md) | `wce_import`, `wce_formats` |
@@ -62,7 +62,7 @@ One line per crate, by layer: what it owns, then its key files (relative to `cra
 - `wce_terrain` — game-neutral battle/campaign map model: paged LF heights, cell layers, explicit tiles, .terry, BCA; `src/map.rs`,
   `src/terry.rs`, `src/cells.rs`
 - `wce_terrain_io` — maps in/out of wce_terrain per game format (Attila battle/campaign folders, built maps), byte for byte;
-  `src/lib.rs`, `src/attila/`, `src/built/`
+  Warhammer III's campaign maps, read only; `src/lib.rs`, `src/attila/`, `src/built/`, `src/warhammer3.rs`
 - `wce_audio_format` — Wwise .bnk/.wem, event_data.dat, .snd.meta triggers, campaign .amb; read/written byte for byte; `src/bank.rs`,
   `src/hirc/`, `src/wem.rs`
 - `wce_ui_format` — Total War UI layout binaries to XML and back byte for byte (etwng ui converter port); `src/reader.rs`,
@@ -214,6 +214,7 @@ One line per crate, by layer: what it owns, then its key files (relative to `cra
 - [tile_wce.md](formats/tile_wce.md) (7 KB): tile.wce and terrain_layers.wcl (the editor's tile project)
 - [tile_workflow.md](formats/tile_workflow.md) (5 KB): Opening and saving exported tiles in the editor
 - [ui_three_kingdoms.md](formats/ui_three_kingdoms.md) (3 KB): Three Kingdoms' UI layouts
+- [warhammer_3_campaign_map.md](formats/warhammer_3_campaign_map.md) (5 KB): Warhammer III's campaign maps in the packs
 - [weather_files.md](formats/weather_files.md) (6 KB): Weather, lighting, VFX and shader files
 - [wem.md](formats/wem.md) (5 KB): Wwise sound files (`.wem`)
 - [wwise_bank.md](formats/wwise_bank.md) (6 KB): Wwise sound banks (`.bnk`)
@@ -267,7 +268,7 @@ One line per crate, by layer: what it owns, then its key files (relative to `cra
 - [ux_todo.md](plans/ux_todo.md) (2 KB): UX pass: to do later
 - [vegetation_remaining.md](plans/vegetation_remaining.md) (1 KB): Vegetation: what's left
 - [vfx_tool.md](plans/vfx_tool.md) (4 KB): The VFX tool
-- [warhammer_3.md](plans/warhammer_3.md) (3 KB): Warhammer III support
+- [warhammer_3.md](plans/warhammer_3.md) (5 KB): Warhammer III support
 - [weather.md](plans/weather.md) (3 KB): Weather tool: plan
 - [weather_current_state.md](plans/weather_current_state.md) (2 KB): Weather and particle engine: what is still approximate
 - [weather_definitions_panel.md](plans/weather_definitions_panel.md) (4 KB): Weather definitions panel: plan

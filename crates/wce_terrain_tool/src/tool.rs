@@ -417,6 +417,9 @@ pub struct TerrainTool {
     /// The Map panel (the active map from above).
     map_panel: crate::map_panel::MapPanel,
 
+    /// The campaign maps of a game the editor does not draw.
+    pub(crate) overview: crate::campaign_overview::CampaignOverview,
+
     /// The LF brush, the stroke being painted, the brush ring's layer and entity.
     paint: LfPaint,
     lf_region: lf_region::Panel,
@@ -497,6 +500,7 @@ impl Default for TerrainTool {
             skybox: None,
             lines: crate::lines::CampaignLinesView::default(),
             map_panel: crate::map_panel::MapPanel::new(),
+            overview: crate::campaign_overview::CampaignOverview::new(),
             paint: LfPaint::default(),
             lf_region: Default::default(),
             cells: crate::cell_paint::CellPaint::default(),
@@ -2320,7 +2324,7 @@ impl TerrainTool {
     }
 }
 
-fn with_terrain(e: &mut Editor, f: impl FnOnce(&mut TerrainTool, &mut Editor) -> CommandResult) -> CommandResult {
+pub(crate) fn with_terrain(e: &mut Editor, f: impl FnOnce(&mut TerrainTool, &mut Editor) -> CommandResult) -> CommandResult {
     e.with_tool::<TerrainTool, _>(f).unwrap_or_else(|| CommandResult::fail("the terrain tool is not available"))
 }
 
@@ -2373,6 +2377,11 @@ impl Tool for TerrainTool {
     }
 
     fn draw_panels(&mut self, e: &mut Editor) {
+        if !e.game().features.rendering {
+            self.overview.draw(e);
+            return;
+        }
+
         self.draw_map_panel(e);
         self.map_panel.paint = self.cells.on || self.explicit.placing || self.terry.claims_left_button() || self.placements.claims();
         self.map_panel.outline = self.cells.dragging;
@@ -2445,6 +2454,7 @@ impl Tool for TerrainTool {
         let (right, center) = gui::dock_builder_split(center, gui::DIR_RIGHT, 0.25);
         let (bottom, center) = gui::dock_builder_split(center, gui::DIR_DOWN, 0.22);
         gui::dock_builder_dock_window("Viewport", center);
+        gui::dock_builder_dock_window(crate::campaign_overview::WINDOW, center);
         gui::dock_builder_dock_window("Map", left);
         gui::dock_builder_dock_window("Terrain", right);
         gui::dock_builder_dock_window("Inspector", right);
@@ -2573,7 +2583,16 @@ impl Tool for TerrainTool {
         self.paint.on || self.cells.on || self.explicit.placing || self.terry.claims_left_button() || self.placements.claims()
     }
 
+    fn game_changed(&mut self, e: &mut Editor) {
+        self.overview.clear(e);
+    }
+
     fn update(&mut self, e: &mut Editor) {
+        if !e.game().features.rendering {
+            self.overview.update(e);
+            return;
+        }
+
         self.poll(e);
 
         // A campaign map's lighting spheres and skybox, at the camera.
@@ -2707,6 +2726,7 @@ impl Tool for TerrainTool {
 
     fn register_commands(&self, c: &mut CommandRegistry<Editor>) {
         lf_region::register(c);
+        crate::campaign_overview::register(c);
         c.add("terrain_maps", "terrain_maps [text]", "the Terrain tool: the map list as it shows it (the name and, in brackets, where the map is read from), those containing the text", |e, a| {
             let filter = a.first().map(|f| f.to_lowercase()).unwrap_or_default();
             with_terrain(e, |t, e| {

@@ -14,6 +14,7 @@ use rpfm_lib::files::rigidmodel::materials::{MaterialType, TextureType};
 use rpfm_lib::files::rigidmodel::vertices::VertexFormat;
 use rpfm_lib::files::rigidmodel::{MeshBlock, RigidModel};
 use wce_d3d11::*;
+use wce_formats::bc6h::half_to_float;
 use wce_foundation::jobs::{Handle, JobPool, io_pool};
 use wce_foundation::log::{self, LogLevel};
 use wce_foundation::math::{Float3, Float4x4, normalize};
@@ -2088,19 +2089,6 @@ fn skin_piece(s: &TerrainSkin, (i0, j0, w, h): (i32, i32, i32, i32)) -> Vec<u8> 
     }
 
     out
-}
-
-/// A half float as a float (exact).
-pub fn half_to_float(h: u16) -> f32 {
-    let (s, e, m) = (u32::from(h >> 15) & 1, u32::from(h >> 10) & 31, u32::from(h) & 1023);
-    let bits = match e {
-        0 if m == 0 => s << 31,
-        0 => return if s != 0 { -1.0 } else { 1.0 } * m as f32 * (1.0 / 16_777_216.0),
-        31 => (s << 31) | 0x7F80_0000 | (m << 13),
-        _ => (s << 31) | ((e + 112) << 23) | (m << 13),
-    };
-
-    f32::from_bits(bits)
 }
 
 /// A float as a half float, truncating, flushing what would be subnormal to zero, as the C++ terrain mesh did.

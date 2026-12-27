@@ -123,6 +123,9 @@ pub struct WeatherTool {
     /// The Weather definitions panel: weather_definitions.xml as a table (definitions_panel.rs).
     pub(crate) definitions: crate::definitions_panel::DefinitionsPanel,
 
+    /// The light of a Warhammer III file on a relief (relief_preview.rs).
+    pub(crate) relief: crate::relief_preview::ReliefPreview,
+
     /// A file to open once the panels are drawn (the mix just saved).
     open_after: Option<String>,
 }
@@ -156,6 +159,7 @@ impl Default for WeatherTool {
             sky: crate::sky_strip::SkyStrips::default(),
             reference: crate::reference::Reference::default(),
             definitions: crate::definitions_panel::DefinitionsPanel::default(),
+            relief: crate::relief_preview::ReliefPreview::default(),
             open_after: None,
         }
     }
@@ -169,6 +173,12 @@ pub(crate) fn find_xml(e: &mut Editor, id: DocumentId) -> Option<&mut XmlFileDoc
 pub(crate) fn active_xml(e: &mut Editor) -> Option<&mut XmlFileDocument> {
     let id = e.docs.of_tool(WEATHER_TOOL_ID).unwrap_or(0);
     find_xml(e, id)
+}
+
+/// The light of the tool's document when it is a file only the Light preview shows, and its path.
+pub(crate) fn relief_light(e: &mut Editor) -> Option<(crate::relief_light::ReliefLight, String)> {
+    let x = active_xml(e).filter(|x| x.is_environment() && x.is_component_format())?;
+    Some((crate::relief_light::ReliefLight::read(x.xml()), x.source().vfs_path.clone()))
 }
 
 /// The Weather tool's id: the owner of its documents.
@@ -687,6 +697,7 @@ impl Tool for WeatherTool {
         let (right, center) = gui::dock_builder_split(center, gui::DIR_RIGHT, 0.34);
         let (bottom, center) = gui::dock_builder_split(center, gui::DIR_DOWN, 0.22);
         gui::dock_builder_dock_window("Viewport", center);
+        gui::dock_builder_dock_window(crate::relief_preview::WINDOW, center);
         gui::dock_builder_dock_window(FILES_WINDOW, left);
         gui::dock_builder_dock_window("Inspector", right);
         gui::dock_builder_dock_window("Weather scene", bottom);
@@ -781,7 +792,8 @@ impl Tool for WeatherTool {
         (id != 0 && e.docs.find_as::<XmlFileDocument>(id).is_some_and(|d| d.is_environment())).then_some(id as u64)
     }
 
-    fn game_changed(&mut self, _: &mut Editor) {
+    fn game_changed(&mut self, e: &mut Editor) {
+        self.relief.clear(e);
         let picker = std::mem::take(&mut self.picker).for_another_game();
         *self = Self { picker, ..Self::default() };
     }
@@ -881,12 +893,21 @@ impl Tool for WeatherTool {
         let shown = self.last_params.clone();
         self.sky.update(e, self.env_doc != 0, &shown);
         self.definitions.update(e);
+        if !e.has_renderer() {
+            let light = relief_light(e).map(|l| l.0);
+            self.relief.update(e, light.as_ref());
+        }
     }
 
     fn draw_panels(&mut self, e: &mut Editor) {
         self.draw_files(e);
         self.draw_scene_bar(e);
         self.definitions.draw(e);
+        if !e.has_renderer() {
+            let (light, path) = relief_light(e).unzip();
+            self.relief.draw(e, light.as_ref(), &path.unwrap_or_default());
+        }
+
         if let Some(path) = self.open_after.take()
             && let Err(msg) = e.open_path_from(self, &path, true, true)
         {

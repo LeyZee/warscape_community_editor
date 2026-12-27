@@ -133,6 +133,9 @@ pub struct Viewport {
     /// A drag of the gizmo that began off its handles (`gizmo_reach`): where it is shown the mouse, from the mouse.
     gizmo_offset: Option<[f32; 2]>,
     wheel_owned: bool,
+
+    /// The dock node of the Viewport window (0: none): where a tool puts the window it has in its place.
+    pub dock: gui::ImGuiID,
     gesture: u64,
     press: (f32, f32),
     pressed: bool,
@@ -219,6 +222,7 @@ impl Default for Viewport {
             gizmo_copied: None,
             gizmo_offset: None,
             wheel_owned: false,
+            dock: 0,
             gesture: 0,
             press: (0.0, 0.0),
             pressed: false,
@@ -928,7 +932,7 @@ pub fn no_renderer(e: &Editor) -> String {
     if e.game().features.rendering {
         "The renderer is not available (the game packs are not mounted).".to_owned()
     } else {
-        format!("The viewport does not draw {} yet: files are edited in the Inspector.", e.game().display_name)
+        format!("The viewport does not draw {} yet: the other windows work without it.", e.game().display_name)
     }
 }
 
@@ -942,6 +946,7 @@ pub fn draw(e: &mut Editor, textures: &mut D3D11Renderer) {
 
     gui::push_style_var_v(gui::VAR_WINDOW_PADDING, gui::v2(0.0, 0.0));
     let open = gui::begin("Viewport", Some(&mut e.panels.viewport), gui::WINDOW_NO_SCROLLBAR | gui::WINDOW_NO_SCROLL_WITH_MOUSE);
+    e.viewport.dock = gui::window_dock_id();
     gui::pop_style_var(1);
     if !open {
         gui::end();

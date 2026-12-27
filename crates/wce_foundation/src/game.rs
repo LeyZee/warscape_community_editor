@@ -514,7 +514,7 @@ impl GameProfile {
             rendering: false,
         },
         // The tools that don't read this game's files yet; the change that brings a tool takes it out of the list.
-        unsupported_tools: &["unit", "vfx", "terrain", "audio", "tile", "prefab", "cinematic", "ui"],
+        unsupported_tools: &["unit", "vfx", "audio", "tile", "prefab", "cinematic", "ui"],
         // The Empire against Bretonnia (keys of the release's factions, main_units and cultures_subcultures tables). The switches are off:
         // not checked in this game's executable, and no tool that launches a battle is shown.
         launch: LaunchFacts {

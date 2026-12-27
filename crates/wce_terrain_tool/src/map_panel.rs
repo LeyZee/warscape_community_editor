@@ -5,13 +5,15 @@
 //! cell paint on, the left button paints instead (`input`, for the tool); a painted layer's picture is written where it changed.
 
 use wce_editor::editor::Editor;
-use wce_editor::gui::{self, Vec2, col32, v2};
+use wce_editor::gui::{self, col32, v2};
 use wce_map_view::MapView;
 use wce_map_view::maps::minimap_pixels;
 use wce_scene::render_scene::DocumentId;
 use wce_terrain::LayerRole;
 use wce_terrain_editor::MapDocument;
 use wce_tile::battle_map::context::CELL;
+
+use crate::pan_zoom::PanZoom;
 
 /// The widest side of the LF picture (texels).
 const LF_SIDE: u32 = 2048;
@@ -33,11 +35,8 @@ pub struct MapPanel {
     /// The picture on the GPU: its key in `Editor::images`, what it is of (document, layer), its size in texels.
     shown: Option<(String, DocumentId, Layer, u32, u32)>,
 
-    /// The view: the map cell at the middle (none: the whole map) and the zoom (1: the map fits).
-    centre: Option<[f64; 2]>,
-    zoom: f64,
-    pan_from: Option<Vec2>,
-    wheel_owned: bool,
+    /// The view, in map cells.
+    pan_zoom: PanZoom,
 
     /// The cell under the cursor, said.
     hover: String,
@@ -245,14 +244,7 @@ impl MapPanel {
         let hovered = open && self.draw_body(e, doc, view);
         gui::end();
 
-        // The wheel over the map is the zoom's; given back when the cursor leaves it.
-        if hovered {
-            gui::own_mouse_wheel(Some(gui::get_id("terrain map wheel")));
-            self.wheel_owned = true;
-        } else if self.wheel_owned {
-            gui::own_mouse_wheel(None);
-            self.wheel_owned = false;
-        }
+        self.pan_zoom.own_wheel(hovered);
     }
 
     /// True when the cursor is over the map.
@@ -319,42 +311,9 @@ impl MapPanel {
         gui::invisible_button("##terrain map", avail, gui::BUTTON_LEFT | gui::BUTTON_MIDDLE);
         let (hovered, active) = (gui::is_item_hovered(), gui::is_item_active());
         let (lo, hi) = (origin, v2(origin.x + avail.x, origin.y + avail.y));
-        let mid = v2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5);
-        let fit = (f64::from(avail.x) / mw).min(f64::from(avail.y) / mh);
-        if self.zoom < 1.0 {
-            self.zoom = 1.0;
-        }
-
-        let mut centre = self.centre.unwrap_or([mw * 0.5, mh * 0.5]);
-        let mut scale = fit * self.zoom;
-        let to_cell = |p: Vec2, centre: [f64; 2], scale: f64| {
-            [centre[0] + f64::from(p.x - mid.x) / scale, centre[1] + f64::from(p.y - mid.y) / scale]
-        };
+        let at = self.pan_zoom.follow(lo, hi, [mw, mh], hovered, active);
         let mouse = gui::mouse_pos();
-        if hovered {
-            let wheel = f64::from(gui::io().MouseWheel);
-            if wheel != 0.0 {
-                let at = to_cell(mouse, centre, scale);
-                self.zoom = (self.zoom * 1.25f64.powf(wheel)).clamp(1.0, 256.0);
-                scale = fit * self.zoom;
-                let moved = to_cell(mouse, centre, scale);
-                centre = [centre[0] + at[0] - moved[0], centre[1] + at[1] - moved[1]];
-                self.centre = Some(centre);
-            }
-        }
-
-        if active && gui::is_mouse_down(2) {
-            if let Some(from) = self.pan_from {
-                centre = [centre[0] - f64::from(mouse.x - from.x) / scale, centre[1] - f64::from(mouse.y - from.y) / scale];
-                self.centre = Some(centre);
-            }
-
-            self.pan_from = Some(mouse);
-        } else {
-            self.pan_from = None;
-        }
-
-        let screen = |cx: f64, cy: f64| v2(mid.x + ((cx - centre[0]) * scale) as f32, mid.y + ((cy - centre[1]) * scale) as f32);
+        let screen = |cx: f64, cy: f64| at.screen(cx, cy);
         let dl = gui::window_draw_list();
         dl.push_clip_rect(lo, hi);
         dl.rect_filled(lo, hi, col32(24, 25, 28, 255), 0.0);
@@ -396,7 +355,7 @@ impl MapPanel {
         self.hover.clear();
         self.input = None;
         if hovered || (self.paint && active) {
-            let c = to_cell(mouse, centre, scale);
+            let c = at.map(mouse);
             self.input = Some(MapInput {
                 cell: (c[0].floor() as i64, c[1].floor() as i64),
                 pressed: hovered && gui::is_mouse_clicked(0),
@@ -406,7 +365,7 @@ impl MapPanel {
         }
 
         if hovered {
-            let c = to_cell(mouse, centre, scale);
+            let c = at.map(mouse);
             let (x, y) = (c[0].floor(), c[1].floor());
             if x >= 0.0 && y >= 0.0 && x < mw && y < mh {
                 let (x, y) = (x as i32, y as i32);

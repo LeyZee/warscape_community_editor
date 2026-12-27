@@ -5,6 +5,8 @@
 pub mod attila;
 pub mod built;
 mod campaign_props;
+pub mod relief_view;
+pub mod warhammer3;
 
 use std::collections::BTreeMap;
 use std::path::Path;

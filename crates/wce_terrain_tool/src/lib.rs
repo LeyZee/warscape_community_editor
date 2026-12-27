@@ -1,5 +1,6 @@
 //! The Terrain tool (docs/plans/terrain_editor.md): Terry's replacement. Phase 2: a battle map opened as a document and shown whole.
 
+mod campaign_overview;
 mod cell_paint;
 mod explicit_tiles;
 mod export;
@@ -8,6 +9,7 @@ mod layout_view;
 mod lighting;
 mod lines;
 mod map_panel;
+mod pan_zoom;
 mod placements;
 mod prop_models;
 mod refill;

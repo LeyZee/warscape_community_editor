@@ -1,3 +1,31 @@
+> ## Work in progress: Warhammer III's campaign maps
+>
+> This branch is here to be looked at and talked about, not merged. It adds to the Terrain tool a view from above of a Warhammer III
+> campaign map (relief, mountains, rivers, sea, regions), **read only and without textures**, and to the Weather tool a rough preview
+> of a lighting on that relief.
+>
+> ![A campaign map of a mod in the Terrain tool](wip/campaign-map.jpg)
+>
+> ![The mountains of the same map, closer](wip/campaign-map-mountains.jpg)
+>
+> *A map of my own in the Terrain tool: its regions, then its mountains, which are models placed on the ground.*
+>
+> **Since the first version**: the placed mountains stand where they do in the game, the sea is where the map's own files say, the
+> regions lie on their land, and the Realm of Chaos map opens in about ten seconds instead of never.
+>
+> **What is not right yet**
+>
+> - **It is not the game's picture.** The relief is drawn from the heights and the models' shapes, without the game's shaders,
+>   textures or trees. It goes once the editor draws Warhammer III as it draws the other games.
+> - **Nothing on the map can be edited or saved.** Moving a placed model is to come after the ground.
+> - **The light preview is approximate**, set by eye against one picture of the game.
+> - **It needs readers that RPFM does not have yet**: `Cargo.toml` takes them from a branch of a fork, so this one builds as it is.
+> - Rome II and Thrones were not tried in the editor with this branch, only by the repository's tests.
+>
+> **To try it**, build as below, but with every tool, as the Terrain tool is not in the releases: `cargo build --release -p wce_app`.
+> Choose Total War: WARHAMMER III at the top right, open the Terrain tool and pick a map in the **Terrain** panel; the preview is the
+> **Light preview** window of the Weather tool. What is done and what is next: [docs/plans/warhammer_3.md](docs/plans/warhammer_3.md).
+
 # Warscape Community Editor
 
 **An all-in-one modding editor for Total War games on the Warscape engine.**
@@ -16,7 +44,8 @@ with **the game's own shaders**, so what you see in the editor is what you get i
 - Total War Saga: Thrones of Britannia
 - Total War: Rome II
 - Total War: THREE KINGDOMS, being added editor by editor ([what works](docs/plans/three_kingdoms.md))
-- Total War: WARHAMMER III: the weather and lighting files only, without the 3D view ([what is left](docs/plans/warhammer_3.md))
+- Total War: WARHAMMER III: the weather and lighting files, and the campaign maps seen from above, without the 3D view
+  ([what is left](docs/plans/warhammer_3.md))
 
 The editor runs on **Windows** and **Linux**.
 

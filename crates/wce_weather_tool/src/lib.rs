@@ -10,6 +10,8 @@ mod mix;
 pub mod picker;
 mod preview;
 mod reference;
+mod relief_light;
+mod relief_preview;
 mod sky_strip;
 pub mod tool;
 pub mod variation_editor;

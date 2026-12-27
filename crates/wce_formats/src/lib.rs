@@ -4,6 +4,7 @@ pub mod anim;
 pub mod anim_events;
 pub mod anim_meta;
 pub mod anim_tables;
+pub mod bc6h;
 pub mod building_lines;
 pub mod building_logic;
 pub(crate) mod bytes;

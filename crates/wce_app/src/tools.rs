@@ -52,10 +52,12 @@ mod tests {
     use wce_foundation::game::GameProfile;
 
     #[test]
-    fn a_game_without_a_renderer_shows_only_the_weather_tool() {
+    fn a_game_without_a_renderer_shows_only_the_tools_that_need_no_scene() {
         for game in GameProfile::ALL.iter().filter(|g| !g.features.rendering) {
             let shown = super::all_tools().iter().map(|t| t.id().to_owned()).filter(|id| game.supports_tool(id)).collect::<Vec<_>>();
-            assert!(shown.iter().all(|id| id == "weather"), "{} shows {shown:?}: the others need a scene", game.key);
+            let expected: &[&str] = if game.key == "warhammer_3" { &["terrain", "weather"] } else { &["weather"] };
+            assert!(shown.iter().all(|id| expected.contains(&id.as_str())), "{} shows {shown:?}: the others need a scene", game.key);
+            assert!(!cfg!(feature = "terrain") || game.key != "warhammer_3" || shown.iter().any(|id| id == "terrain"), "{shown:?}");
         }
     }
 }

@@ -1290,7 +1290,7 @@ dependencies = [
 [[package]]
 name = "rpfm_lib"
 version = "5.3.4"
-source = "git+https://github.com/Frodo45127/rpfm.git?branch=develop#2051eb2007d2be3f639ed440e4f7754d675c70a3"
+source = "git+https://github.com/LeyZee/rpfm.git?branch=wip%2Fwarscape-community-editor#c0752db7881f92fddd2d355b8674eaef0d5e8351"
 dependencies = [
  "base64 0.22.1",
  "bitflags",
@@ -2193,6 +2193,7 @@ dependencies = [
 name = "wce_terrain_tool"
 version = "0.1.8"
 dependencies = [
+ "rayon",
  "rpfm_lib",
  "wce_editor",
  "wce_editor_core",
@@ -2442,6 +2443,7 @@ dependencies = [
 name = "wce_weather_tool"
 version = "0.1.8"
 dependencies = [
+ "rayon",
  "rpfm_lib",
  "wce_editor",
  "wce_editor_core",
@@ -2449,6 +2451,7 @@ dependencies = [
  "wce_foundation",
  "wce_render",
  "wce_scene",
+ "wce_terrain_io",
  "wce_vfs",
  "wce_weather",
 ]

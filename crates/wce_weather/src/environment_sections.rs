@@ -1249,7 +1249,7 @@ impl XmlFileDocument {
         let components = self.is_component_format();
         if components {
             ins.warning_note(
-                "The viewport does not draw this format. The tooltips go by the settings' names and Attila's settings: few are checked in the game.",
+                "The viewport does not draw this format: the Light preview shows it on a relief, approximately. The tooltips go by the settings' names and Attila's settings: few are checked in the game.",
             );
         }
 

@@ -6,6 +6,7 @@ use wce_editor_core::command_registry::{CommandRegistry, CommandResult};
 use wce_editor_core::document::Document;
 use wce_formats::xml_doc::{XmlDoc, decode_entities};
 use wce_scene::render_scene::SourceRef;
+use wce_terrain_io::relief_view::Camera;
 use wce_vfs::normalize;
 use wce_weather::sample_map_document::SampleMapDocument;
 use wce_weather::xml_file_document::Op;
@@ -305,6 +306,35 @@ pub fn register(c: &mut CommandRegistry<Editor>) {
             })
         },
     );
+
+    c.add(
+        "weather_relief",
+        "weather_relief <map> [<x> <z> <distance> <heading> <pitch>]",
+        "the Light preview of a campaign map, looked at from a point (map units, degrees)",
+        |e, a| {
+            with_weather(e, |t, e| {
+                let Some(name) = a.first() else { return fail("usage: weather_relief <map> [<x> <z> <distance> <heading> <pitch>]") };
+                let n: Vec<f32> = a.iter().skip(1).filter_map(|v| v.parse().ok()).collect();
+                let done = match n[..] {
+                    [x, z, distance, heading, pitch] => {
+                        t.relief.look(e, name, Camera { target: [x, z], distance, heading, pitch, fov: 40.0 })
+                    }
+                    _ => t.relief.open(e, Some(name), ""),
+                };
+                done.map_or_else(fail, |()| ok(""))
+            })
+        },
+    );
+    c.add("weather_relief_wait", "weather_relief_wait", "waits for the Light preview's picture and says what it is", |e, _| {
+        with_weather(e, |t, e| {
+            let light = crate::tool::relief_light(e).map(|l| l.0);
+            if t.relief.busy(light.as_ref()) {
+                return CommandResult { repeat: true, ..ok("") };
+            }
+
+            t.relief.summary().map_or_else(fail, ok)
+        })
+    });
 
     c.add("weather_compare", "weather_compare on|off", "light the scene with the file as saved instead of the edits", |e, a| {
         let on = match a.first().map(String::as_str) {

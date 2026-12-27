@@ -7,13 +7,13 @@ use wce_scene::clouds::CloudField;
 
 use std::f32::consts::PI;
 
+use wce_formats::bc6h::half_to_float;
 use wce_foundation::math::{Float3, Float4x4, perspective_lh, translation};
 use wce_scene::clouds::cloud_texture;
 use wce_scene::environment::{EnvironmentParams, attila_sun_texture, colour_to_linear};
 
 use super::targets::GBuffer;
 use super::*;
-use crate::model_cache::half_to_float;
 use crate::shader_lib::{bind_sampler, bind_srv};
 use crate::texture::load_dds;
 

@@ -7,6 +7,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::{Duration, Instant};
 
 use wce_formats::anim::Animation;
+use wce_formats::bc6h::Bc6hDds;
 use wce_formats::cas2::{Cas2File, Cas2Surface};
 use wce_formats::chmf::{ChmfFile, ChmfRegion, decode_block, encode_region};
 use wce_formats::compressed_map::CompressedMap;
@@ -441,6 +442,34 @@ fn dds_decode_hostile_header_fields_are_errors() {
     }
 
     assert!(dds_decode_mip(&dds(*b"DXT2", 4, 4, 1, 16), 0).is_err(), "an unsupported fourcc");
+}
+
+/// A BC6H file with a DX10 header.
+fn bc6h_dds(w: u32, h: u32, payload: usize) -> Vec<u8> {
+    let mut b = dds(*b"DX10", w, h, 1, 0);
+    b.extend([95u32, 3, 0, 1, 0].iter().flat_map(|v| v.to_le_bytes()));
+    b.extend((0..payload).map(|i| (i * 29 % 256) as u8));
+    b
+}
+
+#[test]
+fn bc6h_survives_truncation_hostile_fields_and_mutation() {
+    let check = |b: &[u8]| {
+        if let Ok(f) = Bc6hDds::parse(b) {
+            assert_eq!(f.red().len(), f.width as usize * f.height as usize);
+        }
+    };
+    let b = bc6h_dds(9, 6, 3 * 2 * 16);
+    assert!(Bc6hDds::parse(&b).is_ok());
+    for n in 0..b.len() {
+        assert!(Bc6hDds::parse(&b[..n]).is_err(), "cut to {n} bytes");
+    }
+
+    torture(&b, 47, 2000, check);
+    for v in [u32::MAX, 0x8000_0000, 1 << 20] {
+        assert!(Bc6hDds::parse(&with_u32(&b, 12, v)).is_err(), "height {v}");
+        assert!(Bc6hDds::parse(&with_u32(&b, 16, v)).is_err(), "width {v}");
+    }
 }
 
 #[test]
